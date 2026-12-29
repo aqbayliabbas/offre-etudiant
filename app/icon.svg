@@ -12,11 +12,11 @@
   </defs>
   <rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="url(#minderubi-bg)" stroke="url(#minderubi-stroke)" stroke-width="1" />
   <path
-    d="M8.5 22.5V10.5L16 17L23.5 10.5V22.5"
+    d="M8.5 23V11.5L16 17.8L23.5 11.5V23"
     stroke="#FFFFFF"
-    stroke-width="2.4"
+    stroke-width="2.5"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <circle cx="23.5" cy="9.5" r="2.1" fill="#FDA4AF" />
+  <circle cx="23.5" cy="7.3" r="1.85" fill="#FDA4AF" />
 </svg>
