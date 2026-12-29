@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/lib/auth-context';
 import { supabase, Candidate, CandidateUpdate } from '@/lib/supabase';
+import BrandLogo from '@/components/brand-logo';
 import {
     ArrowsCounterClockwise,
     SignOut,
@@ -237,6 +238,9 @@ export default function AdminDashboard() {
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-10">
                     <div>
+                        <div className="mb-4">
+                            <BrandLogo showTagline />
+                        </div>
                         <motion.div
                             className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-accent/20 bg-accent/5 backdrop-blur-sm mb-4"
                             initial={{ opacity: 0, scale: 0.8 }}
@@ -249,12 +253,12 @@ export default function AdminDashboard() {
                                 transition={{ duration: 2.5, repeat: Infinity }}
                             />
                             <p className="text-xs md:text-sm font-medium text-accent tracking-wide uppercase">
-                                Tableau de bord
+                                Tableau de bord · MinderUBI
                             </p>
                         </motion.div>
 
                         <motion.h1
-                            className="text-4xl md:text-5xl font-black tracking-tight text-foreground"
+                            className="font-display text-4xl md:text-5xl font-bold tracking-[-0.04em] text-foreground"
                             initial={{ opacity: 0, y: 20 }}
                             animate={isVisible ? { opacity: 1, y: 0 } : {}}
                             transition={{ duration: 0.6, delay: 0.1 }}
@@ -316,7 +320,7 @@ export default function AdminDashboard() {
                             whileHover={{ scale: 1.02 }}
                             className={`p-6 rounded-2xl bg-gradient-to-br ${stat.gradient} border ${stat.borderColor} backdrop-blur-md`}
                         >
-                            <p className="text-4xl md:text-5xl font-black text-foreground">{stat.value}</p>
+                            <p className="font-display tracking-[-0.04em] text-4xl md:text-5xl font-bold text-foreground">{stat.value}</p>
                             <p className="text-muted-foreground text-sm mt-1">{stat.label}</p>
                         </motion.div>
                     ))}

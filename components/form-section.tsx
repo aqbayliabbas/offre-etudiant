@@ -1,17 +1,22 @@
 'use client';
 
-import { Button } from "@/components/ui/button"
-
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useState } from 'react';
-import AnimatedButton from '@/components/animated-button';
 import AnimatedSelect from '@/components/animated-select';
-import ScrollReveal from '@/components/scroll-reveal';
 import { supabase } from '@/lib/supabase';
-import { CheckCircle, CircleNotch } from '@phosphor-icons/react';
+import { ArrowRight, CheckCircle, CircleNotch } from '@phosphor-icons/react';
+import {
+  EDITORIAL_EASE,
+  EditorialReveal,
+  TwoToneHeading,
+} from '@/components/editorial-reveal';
+import type { SelectedOffer } from '@/components/pricing-section';
 
-export default function FormSection() {
+interface FormSectionProps {
+  preselectedOffer?: SelectedOffer | null;
+}
+
+export default function FormSection({ preselectedOffer }: FormSectionProps) {
   const [formData, setFormData] = useState({
     fullName: '',
     serviceType: '',
@@ -26,6 +31,32 @@ export default function FormSection() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!preselectedOffer) return;
+    if (preselectedOffer === 'writing') {
+      setFormData((prev) => ({
+        ...prev,
+        serviceType: 'writing',
+        budget: '5000-10000',
+      }));
+    } else if (preselectedOffer === 'web') {
+      setFormData((prev) => ({
+        ...prev,
+        serviceType: 'web',
+        budget: '25000-50000',
+      }));
+    } else if (preselectedOffer === 'combined') {
+      setFormData((prev) => ({
+        ...prev,
+        serviceType: 'web',
+        budget: '25000-50000',
+        message:
+          prev.message.trim() === ''
+            ? 'Projet complet souhaité (Application + Mémoire PFE) : '
+            : prev.message,
+      }));
+    }
+  }, [preselectedOffer]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -43,43 +74,56 @@ export default function FormSection() {
     setIsSubmitting(true);
 
     try {
-      // Validate all fields
-      if (!formData.fullName || !formData.serviceType || !formData.budget || !formData.studyLevel || !formData.email || !formData.whatsapp || !formData.message) {
+      if (
+        !formData.fullName ||
+        !formData.serviceType ||
+        !formData.budget ||
+        !formData.studyLevel ||
+        !formData.email ||
+        !formData.whatsapp ||
+        !formData.message
+      ) {
         setError('Veuillez remplir tous les champs du formulaire.');
         setIsSubmitting(false);
         return;
       }
 
-      // Check if email or whatsapp already exists
-      const { data: existing, error: checkError } = await supabase
-        .from('candidates')
-        .select('id, email, whatsapp')
-        .or(`email.eq.${formData.email},whatsapp.eq.${formData.whatsapp.trim()}`)
-        .maybeSingle();
+      const trimmedEmail = formData.email.trim();
+      const trimmedWhatsapp = formData.whatsapp.trim();
+
+      const { data: duplicateField, error: checkError } = await supabase.rpc(
+        'check_candidate_exists',
+        {
+          p_email: trimmedEmail,
+          p_whatsapp: trimmedWhatsapp,
+        }
+      );
 
       if (checkError) {
         console.error('Check error:', checkError);
       }
 
-      if (existing) {
-        if (existing.email === formData.email) {
-          setError('Cet email est déjà utilisé pour une demande.');
-        } else {
-          setError('Ce numéro de téléphone est déjà utilisé pour une demande.');
-        }
+      if (duplicateField === 'email') {
+        setError('Cet email est déjà utilisé pour une demande.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (duplicateField === 'whatsapp') {
+        setError('Ce numéro de téléphone est déjà utilisé pour une demande.');
         setIsSubmitting(false);
         return;
       }
 
       const { error: submitError } = await supabase.from('candidates').insert([
         {
-          full_name: formData.fullName,
+          full_name: formData.fullName.trim(),
           service_type: formData.serviceType,
           budget: formData.budget,
           study_level: formData.studyLevel,
-          email: formData.email,
-          whatsapp: formData.whatsapp || null,
-          message: formData.message,
+          email: trimmedEmail,
+          whatsapp: trimmedWhatsapp || null,
+          message: formData.message.trim(),
         },
       ]);
 
@@ -102,7 +146,7 @@ export default function FormSection() {
           message: '',
         });
         setSubmitted(false);
-      }, 3000);
+      }, 4000);
     } catch (err) {
       console.error('Submit error:', err);
       setError('Une erreur est survenue. Veuillez réessayer.');
@@ -111,247 +155,211 @@ export default function FormSection() {
     }
   };
 
-
   return (
-    <section className="w-full py-20 md:py-32 px-4 md:px-8 bg-gradient-to-b from-background to-background/95 border-t border-border/50">
-      <div className="max-w-2xl mx-auto">
-        <ScrollReveal>
-          {/* Form Title */}
-          <h2 className="text-5xl md:text-6xl font-black tracking-tight text-foreground mb-4 text-balance text-center">
-            Demande
-            <br />
-            d'accompagnement
-          </h2>
-        </ScrollReveal>
-
-        <ScrollReveal delay={0.1}>
-          {/* Form Intro */}
-          <p className="text-lg md:text-xl text-muted-foreground mb-12 text-center">
-            Les demandes sérieuses sont étudiées rapidement. Les places sont limitées.
-          </p>
-        </ScrollReveal>
-
-        {submitted ? (
-          <motion.div
-            className="p-8 bg-gradient-to-br from-accent/20 to-accent/5 border border-accent/30 rounded-2xl text-center backdrop-blur-md"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3 }}
-          >
-            <motion.div
-              className="inline-block p-3 rounded-full bg-accent/10 mb-4"
-              animate={{ scale: [0, 1.2, 1] }}
-              transition={{ duration: 0.5 }}
-            >
-              <CheckCircle className="w-6 h-6 text-accent" weight="fill" />
-            </motion.div>
-            <p className="text-lg font-semibold text-foreground">
-              Demande reçue
+    <section
+      id="demande"
+      className="py-[72px] md:py-[120px] border-t border-[#111113]/[0.12]"
+    >
+      <div className="max-w-[1200px] mx-auto px-5 md:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-12 items-start">
+          {/* Left editorial CTA column */}
+          <EditorialReveal className="md:col-span-5 space-y-5">
+            <p className="text-[13px] font-medium uppercase tracking-[0.06em] text-[#7A1C33]">
+              Candidature sans engagement
             </p>
-            <p className="text-muted-foreground mt-2">
-              Nous évaluons votre profil et vous répondrons sous 48 heures.
+            <TwoToneHeading
+              as="h2"
+              strong="Présentez votre sujet,"
+              muted="recevez une réponse sous 48 h."
+            />
+            <p className="text-[16px] md:text-[18px] leading-[1.6] text-[#525258] max-w-[44ch]">
+              Décrivez votre niveau, le service souhaité et les grandes lignes de votre PFE. Nous vous confirmons la faisabilité, la disponibilité et le tarif fixe.
             </p>
-          </motion.div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Full Name */}
-            <motion.div className="space-y-2" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} viewport={{ once: true }}>
-              <label
-                htmlFor="fullName"
-                className="block text-sm font-medium text-foreground"
-              >
-                Nom & Prénom
-              </label>
-              <motion.input
-                type="text"
-                id="fullName"
-                name="fullName"
-                value={formData.fullName}
-                onChange={handleChange}
-                required
-                placeholder="Votre nom complet"
-                className="w-full px-5 py-3.5 bg-card/50 border border-border/50 rounded-xl text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent backdrop-blur-sm transition-all duration-200 hover:border-border"
-                whileFocus={{ scale: 1.02 }}
-              />
-            </motion.div>
+            <div className="pt-2 space-y-2 text-[14px] text-[#525258]">
+              <p>· Aucun paiement demandé à l’envoi du formulaire</p>
+              <p>· Confidentialité stricte de votre sujet</p>
+            </div>
+          </EditorialReveal>
 
-            {/* Service Type */}
-            <motion.div className="space-y-2" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }} viewport={{ once: true }}>
-              <label
-                htmlFor="serviceType"
-                className="block text-sm font-medium text-foreground"
-              >
-                Type de service
-              </label>
-              <AnimatedSelect
-                options={[
-                  { value: 'web', label: 'Développement Web / Application Mobile' },
-                  { value: 'writing', label: 'Rédaction académique' },
-                ]}
-                value={formData.serviceType}
-                onChange={(value) => {
-                  // Automatically set budget based on service type
-                  const budgetMap: Record<string, string> = {
-                    'web': '25000-50000',
-                    'writing': '5000-10000',
-                  };
-                  setFormData((prev) => ({
-                    ...prev,
-                    serviceType: value,
-                    budget: budgetMap[value] || ''
-                  }));
-                }}
-                placeholder="Sélectionner un service"
-              />
-            </motion.div>
-
-            {/* Price Display (based on service type) */}
-            {formData.serviceType && (
-              <motion.div
-                className="space-y-2"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-              >
-                <label className="block text-sm font-medium text-foreground">
-                  Tarif
-                </label>
-                <div className="w-full px-5 py-3.5 bg-gradient-to-br from-accent/10 to-accent/5 border border-accent/20 rounded-xl backdrop-blur-sm">
-                  <p className="text-lg font-semibold text-accent">
-                    {formData.serviceType === 'web' ? '25 000 – 50 000 DA' : '5 000 – 10 000 DA'}
+          {/* Right form card */}
+          <EditorialReveal delay={0.08} className="md:col-span-7">
+            <div className="editorial-card p-5 sm:p-6 md:p-8">
+              {submitted ? (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3, ease: EDITORIAL_EASE }}
+                  className="py-10 text-center space-y-3"
+                >
+                  <div className="w-12 h-12 rounded-full bg-[#7A1C33]/10 text-[#7A1C33] flex items-center justify-center mx-auto">
+                    <CheckCircle className="w-6 h-6" weight="fill" />
+                  </div>
+                  <h3 className="font-display tracking-[-0.04em] text-[20px] font-semibold text-[#111113]">
+                    Demande enregistrée
+                  </h3>
+                  <p className="text-[15px] text-[#525258] max-w-[40ch] mx-auto">
+                    Nous étudions votre sujet et vous répondons sous 48 heures par email ou WhatsApp.
                   </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {formData.serviceType === 'web'
-                      ? 'Accompagnement complet pour votre projet web ou mobile'
-                      : 'Rédaction et accompagnement académique personnalisé'}
-                  </p>
-                </div>
-              </motion.div>
-            )}
+                </motion.div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <label htmlFor="fullName" className="block text-[14px] font-medium text-[#111113]">
+                        Nom &amp; Prénom
+                      </label>
+                      <input
+                        type="text"
+                        id="fullName"
+                        name="fullName"
+                        value={formData.fullName}
+                        onChange={handleChange}
+                        required
+                        placeholder="Votre nom complet"
+                        className="w-full px-4 py-3 bg-[#FAFAF8] border border-[#111113]/[0.12] rounded-[12px] text-[16px] md:text-[15px] text-[#111113] placeholder:text-[#525258]/70 focus:outline-none focus:ring-2 focus:ring-[#7A1C33]/30 focus:border-[#7A1C33] transition-colors"
+                      />
+                    </div>
 
-            {/* Study Level */}
-            <motion.div className="space-y-2" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} viewport={{ once: true }}>
-              <label
-                htmlFor="studyLevel"
-                className="block text-sm font-medium text-foreground"
-              >
-                Niveau d'étude
-              </label>
-              <AnimatedSelect
-                options={[
-                  { value: 'licence', label: 'Licence' },
-                  { value: 'master', label: 'Master' },
-                ]}
-                value={formData.studyLevel}
-                onChange={(value) => setFormData((prev) => ({ ...prev, studyLevel: value }))}
-                placeholder="Sélectionner un niveau"
-              />
-            </motion.div>
+                    <div className="space-y-1.5">
+                      <label className="block text-[14px] font-medium text-[#111113]">
+                        Service
+                      </label>
+                      <AnimatedSelect
+                        options={[
+                          { value: 'web', label: 'Développement Web & Mobile' },
+                          { value: 'writing', label: 'Rédaction académique' },
+                        ]}
+                        value={formData.serviceType}
+                        onChange={(value) => {
+                          const budgetMap: Record<string, string> = {
+                            web: '25000-50000',
+                            writing: '5000-10000',
+                          };
+                          setFormData((prev) => ({
+                            ...prev,
+                            serviceType: value,
+                            budget: budgetMap[value] || '',
+                          }));
+                        }}
+                        placeholder="Choisir un service"
+                      />
+                    </div>
 
-            {/* Email */}
-            <motion.div className="space-y-2" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }} viewport={{ once: true }}>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-foreground"
-              >
-                Email
-              </label>
-              <motion.input
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-                placeholder="votre@email.com"
-                className="w-full px-5 py-3.5 bg-card/50 border border-border/50 rounded-xl text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent backdrop-blur-sm transition-all duration-200 hover:border-border"
-                whileFocus={{ scale: 1.02 }}
-              />
-            </motion.div>
+                    <div className="space-y-1.5">
+                      <label className="block text-[14px] font-medium text-[#111113]">
+                        Niveau d&apos;étude
+                      </label>
+                      <AnimatedSelect
+                        options={[
+                          { value: 'licence', label: 'Licence' },
+                          { value: 'master', label: 'Master' },
+                        ]}
+                        value={formData.studyLevel}
+                        onChange={(value) =>
+                          setFormData((prev) => ({ ...prev, studyLevel: value }))
+                        }
+                        placeholder="Choisir un niveau"
+                      />
+                    </div>
+                  </div>
 
-            {/* WhatsApp */}
-            <motion.div className="space-y-2" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.4 }} viewport={{ once: true }}>
-              <label
-                htmlFor="whatsapp"
-                className="block text-sm font-medium text-foreground"
-              >
-                Numéro téléphone / WhatsApp
-              </label>
-              <motion.input
-                type="tel"
-                id="whatsapp"
-                name="whatsapp"
-                value={formData.whatsapp}
-                onChange={handleChange}
-                placeholder="+213 XXX XXXXXX"
-                className="w-full px-5 py-3.5 bg-card/50 border border-border/50 rounded-xl text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent backdrop-blur-sm transition-all duration-200 hover:border-border"
-                whileFocus={{ scale: 1.02 }}
-              />
-            </motion.div>
+                  {formData.serviceType && (
+                    <div className="px-4 py-3 rounded-[12px] bg-[#7A1C33]/[0.06] border border-[#7A1C33]/15 flex items-center justify-between gap-4">
+                      <span className="text-[13px] text-[#525258]">Tarif indicatif</span>
+                      <span className="font-display tracking-[-0.04em] text-[16px] font-semibold text-[#7A1C33]">
+                        {formData.serviceType === 'web'
+                          ? '25 000 – 50 000 DA'
+                          : '5 000 – 10 000 DA'}
+                      </span>
+                    </div>
+                  )}
 
-            {/* Message */}
-            <motion.div className="space-y-2" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.5 }} viewport={{ once: true }}>
-              <label
-                htmlFor="message"
-                className="block text-sm font-medium text-foreground"
-              >
-                Message
-              </label>
-              <motion.textarea
-                id="message"
-                name="message"
-                value={formData.message}
-                onChange={handleChange}
-                required
-                placeholder="Décrivez brièvement votre projet (2–3 lignes)"
-                rows={4}
-                className="w-full px-5 py-3.5 bg-card/50 border border-border/50 rounded-xl text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent backdrop-blur-sm transition-all duration-200 hover:border-border resize-none"
-                whileFocus={{ scale: 1.02 }}
-              />
-            </motion.div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="email" className="block text-[14px] font-medium text-[#111113]">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        required
+                        placeholder="votre@email.com"
+                        className="w-full px-4 py-3 bg-[#FAFAF8] border border-[#111113]/[0.12] rounded-[12px] text-[16px] md:text-[15px] text-[#111113] placeholder:text-[#525258]/70 focus:outline-none focus:ring-2 focus:ring-[#7A1C33]/30 focus:border-[#7A1C33] transition-colors"
+                      />
+                    </div>
 
-            {/* Error Message */}
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-center"
-              >
-                {error}
-              </motion.div>
-            )}
+                    <div className="space-y-1.5">
+                      <label htmlFor="whatsapp" className="block text-[14px] font-medium text-[#111113]">
+                        Téléphone / WhatsApp
+                      </label>
+                      <input
+                        type="tel"
+                        id="whatsapp"
+                        name="whatsapp"
+                        value={formData.whatsapp}
+                        onChange={handleChange}
+                        required
+                        placeholder="+213 XXX XXXXXX"
+                        className="w-full px-4 py-3 bg-[#FAFAF8] border border-[#111113]/[0.12] rounded-[12px] text-[16px] md:text-[15px] text-[#111113] placeholder:text-[#525258]/70 focus:outline-none focus:ring-2 focus:ring-[#7A1C33]/30 focus:border-[#7A1C33] transition-colors"
+                      />
+                    </div>
+                  </div>
 
-            {/* Submit Button */}
-            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.6 }} viewport={{ once: true }}>
-              <AnimatedButton
-                onClick={() => handleSubmit({ preventDefault: () => { } } as any)}
-                size="lg"
-                className="w-full"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <CircleNotch className="animate-spin h-5 w-5" weight="bold" />
-                    Envoi en cours...
-                  </span>
-                ) : (
-                  'Soumettre la demande'
-                )}
-              </AnimatedButton>
-            </motion.div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="message" className="block text-[14px] font-medium text-[#111113]">
+                      Description du projet
+                    </label>
+                    <p className="text-[12px] text-[#525258]">
+                      Indiquez le thème, les technologies souhaitées (ou si vous souhaitez le pack complet) et la date prévue de soutenance.
+                    </p>
+                    <textarea
+                      id="message"
+                      name="message"
+                      value={formData.message}
+                      onChange={handleChange}
+                      required
+                      rows={4}
+                      placeholder="Ex : Plateforme de suivi médical en React/Node + mémoire Master, soutenance en juin."
+                      className="w-full px-4 py-3 bg-[#FAFAF8] border border-[#111113]/[0.12] rounded-[12px] text-[16px] md:text-[15px] text-[#111113] placeholder:text-[#525258]/70 focus:outline-none focus:ring-2 focus:ring-[#7A1C33]/30 focus:border-[#7A1C33] transition-colors resize-none"
+                    />
+                  </div>
 
-            {/* Info Text */}
-            <motion.p
-              className="text-center text-sm text-muted-foreground"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ duration: 0.4, delay: 0.7 }}
-              viewport={{ once: true }}
-            >
-              Nous répondons aux demandes sérieuses dans les 48 heures.
-            </motion.p>
-          </form>
-        )}
+                  {error && (
+                    <div className="p-3.5 rounded-[12px] bg-[#DC2626]/[0.08] border border-[#DC2626]/20 text-[#DC2626] text-[14px]">
+                      {error}
+                    </div>
+                  )}
+
+                  <motion.button
+                    type="submit"
+                    disabled={isSubmitting}
+                    whileTap={isSubmitting ? undefined : { scale: 0.97 }}
+                    transition={{ duration: 0.15, ease: EDITORIAL_EASE }}
+                    className="group w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-[#7A1C33] to-[#9F1239] hover:from-[#5E1326] hover:to-[#7A1C33] text-white text-[15px] font-medium shadow-[0_12px_28px_-8px_rgba(122,28,51,0.5)] transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <CircleNotch className="w-4 h-4 animate-spin" weight="bold" />
+                        <span>Envoi en cours...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Envoyer ma demande gratuite</span>
+                        <ArrowRight
+                          className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                          weight="bold"
+                        />
+                      </>
+                    )}
+                  </motion.button>
+                </form>
+              )}
+            </div>
+          </EditorialReveal>
+        </div>
       </div>
     </section>
   );

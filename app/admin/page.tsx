@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/lib/auth-context';
 import { CircleNotch } from '@phosphor-icons/react';
+import BrandLogo from '@/components/brand-logo';
 
 export default function AdminLoginPage() {
     const [email, setEmail] = useState('');
@@ -60,8 +61,11 @@ export default function AdminLoginPage() {
             <div className="relative z-10 w-full max-w-md">
                 {/* Header */}
                 <div className="text-center mb-10">
+                    <div className="flex justify-center mb-6">
+                        <BrandLogo showTagline />
+                    </div>
                     <motion.div
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-accent/20 bg-accent/5 backdrop-blur-sm mb-8"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-accent/20 bg-accent/5 backdrop-blur-sm mb-6"
                         initial={{ opacity: 0, scale: 0.8 }}
                         animate={isVisible ? { opacity: 1, scale: 1 } : {}}
                         transition={{ duration: 0.5, ease: 'easeOut' }}
@@ -72,12 +76,12 @@ export default function AdminLoginPage() {
                             transition={{ duration: 2.5, repeat: Infinity }}
                         />
                         <p className="text-xs md:text-sm font-medium text-accent tracking-wide uppercase">
-                            Espace Administrateur
+                            Espace Administrateur · MinderUBI
                         </p>
                     </motion.div>
 
                     <motion.h1
-                        className="text-4xl md:text-5xl font-black tracking-tight text-foreground"
+                        className="font-display text-4xl md:text-5xl font-bold tracking-[-0.04em] text-foreground"
                         initial={{ opacity: 0, y: 20 }}
                         animate={isVisible ? { opacity: 1, y: 0 } : {}}
                         transition={{ duration: 0.6, delay: 0.1 }}

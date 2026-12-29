@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useRef, useEffect } from 'react';
 import { CaretDown, Check } from '@phosphor-icons/react';
+import { EDITORIAL_EASE } from '@/components/editorial-reveal';
 
 interface AnimatedSelectProps {
   options: { value: string; label: string }[];
@@ -16,7 +17,7 @@ export default function AnimatedSelect({
   options,
   value,
   onChange,
-  placeholder = 'Select an option',
+  placeholder = 'Sélectionner',
   className = '',
 }: AnimatedSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -24,7 +25,6 @@ export default function AnimatedSelect({
 
   const selectedLabel = options.find((opt) => opt.value === value)?.label || placeholder;
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -40,60 +40,50 @@ export default function AnimatedSelect({
 
   return (
     <div ref={containerRef} className={`relative w-full ${className}`}>
-      {/* Trigger Button */}
-      <motion.button
+      <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-5 py-3.5 text-left bg-card/50 border border-border/50 rounded-xl text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent backdrop-blur-sm transition-all duration-200 hover:border-border flex items-center justify-between group"
-        whileHover={{ borderColor: 'var(--border)' }}
+        className="w-full px-4 py-3 text-left bg-[#FAFAF8] border border-[#111113]/[0.12] rounded-[12px] text-[15px] text-[#111113] focus:outline-none focus:ring-2 focus:ring-[#7A1C33]/30 focus:border-[#7A1C33] transition-colors duration-200 flex items-center justify-between cursor-pointer"
       >
-        <span className="text-foreground">{selectedLabel}</span>
+        <span className={value ? 'text-[#111113]' : 'text-[#525258]'}>
+          {selectedLabel}
+        </span>
         <motion.div
           animate={{ rotate: isOpen ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
         >
-          <CaretDown className="w-5 h-5 text-muted-foreground" weight="bold" />
+          <CaretDown className="w-4 h-4 text-[#525258]" weight="bold" />
         </motion.div>
-      </motion.button>
+      </button>
 
-      {/* Dropdown Menu */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="absolute top-full left-0 right-0 mt-2 z-50 bg-card border border-border/50 rounded-2xl backdrop-blur-md shadow-lg shadow-black/10 overflow-hidden"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
+            className="absolute top-full left-0 right-0 mt-2 z-50 bg-white border border-[#111113]/[0.12] rounded-[14px] shadow-[0_12px_32px_-8px_rgba(17,17,19,0.12)] overflow-hidden"
           >
-            {options.map((option, index) => (
-              <motion.button
+            {options.map((option) => (
+              <button
                 key={option.value}
+                type="button"
                 onClick={() => {
                   onChange(option.value);
                   setIsOpen(false);
                 }}
-                className={`w-full px-5 py-3 text-left transition-colors duration-200 ${value === option.value
-                  ? 'bg-accent/10 text-accent font-semibold'
-                  : 'text-foreground hover:bg-accent/5'
-                  }`}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05 }}
-                whileHover={{ x: 4 }}
+                className={`w-full px-4 py-3 text-left text-[15px] transition-colors duration-150 flex items-center justify-between cursor-pointer ${
+                  value === option.value
+                    ? 'bg-[#7A1C33]/[0.06] text-[#7A1C33] font-medium'
+                    : 'text-[#111113] hover:bg-[#FAFAF8]'
+                }`}
               >
-                <div className="flex items-center justify-between">
-                  <span>{option.label}</span>
-                  {value === option.value && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ type: 'spring', stiffness: 300 }}
-                    >
-                      <Check className="w-5 h-5 text-accent" weight="bold" />
-                    </motion.div>
-                  )}
-                </div>
-              </motion.button>
+                <span>{option.label}</span>
+                {value === option.value && (
+                  <Check className="w-4 h-4 text-[#7A1C33]" weight="bold" />
+                )}
+              </button>
             ))}
           </motion.div>
         )}
