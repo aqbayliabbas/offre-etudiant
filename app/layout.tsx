@@ -29,7 +29,8 @@ export const metadata: Metadata = {
   description:
     'MinderUBI accompagne les étudiants en Licence et Master : développement Web & Mobile, rédaction académique et préparation à la soutenance.',
   icons: {
-    icon: '/icon.svg',
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    shortcut: '/icon.svg',
     apple: '/icon.svg',
   },
   openGraph: {
